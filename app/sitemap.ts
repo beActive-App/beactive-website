@@ -23,6 +23,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     seite("/", 1, "daily"),
     seite("/partner", 0.9, "monthly"),
+    seite("/betriebe/registrieren", 0.7, "monthly"),
+    seite("/betriebe/anmelden", 0.5, "monthly"),
     seite("/faq", 0.5, "monthly"),
     seite("/team", 0.4, "yearly"),
     seite("/kontakt", 0.4, "yearly"),

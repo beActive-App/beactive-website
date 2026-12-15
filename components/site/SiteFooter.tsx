@@ -38,6 +38,8 @@ export default function SiteFooter() {
             <p className={styles.head}>Für Betriebe</p>
             <ul>
               <li><Link href="/partner">Partner werden</Link></li>
+              <li><Link href="/betriebe/registrieren">Betrieb registrieren</Link></li>
+              <li><Link href="/betriebe/anmelden">Anmelden</Link></li>
               <li><a href={`mailto:${PARTNER_EMAIL}`}>{PARTNER_EMAIL}</a></li>
             </ul>
           </div>

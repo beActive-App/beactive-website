@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import PartnerForm from "@/components/PartnerForm";
 import PageHeader from "@/components/site/PageHeader";
 
@@ -25,12 +26,12 @@ const schritte = [
   {
     nr: "01",
     titel: "Profil anlegen",
-    text: "Name, Adresse, Öffnungszeiten. Zehn Minuten, einmalig. Wenn ihr wollt, kommen wir vorbei und machen es zusammen am Tresen.",
+    text: "Name, Adresse, Öffnungszeiten. Zehn Minuten, einmalig – hier im Browser oder in der App. Wenn ihr wollt, kommen wir vorbei und machen es zusammen am Tresen.",
   },
   {
     nr: "02",
     titel: "Angebot einstellen",
-    text: "Dreißig Sekunden. Ihr legt fest: welches Zeitfenster, welcher Rabatt, wie viele Plätze. Sofort sichtbar in der App.",
+    text: "Dreißig Sekunden, am Rechner oder am Handy. Ihr legt fest: welches Zeitfenster, welcher Rabatt, wie viele Plätze. Sofort sichtbar in der App.",
   },
   {
     nr: "03",
@@ -73,7 +74,7 @@ const profilKann = [
   "Öffnungszeiten einmal hinterlegen – laufen automatisch mit",
   "Besondere Events posten: Quizabend, Live-Musik, Schnupperkurs",
   "Rabattierte Angebote mit Original- und Aktionspreis",
-  "Alles in einem Dashboard, jederzeit änderbar",
+  "Alles jederzeit änderbar – in der App oder hier im Browser",
 ];
 
 const faq = [
@@ -134,8 +135,9 @@ export default function PartnerPage() {
           </div>
         }
       >
-        <a href="#kontakt" className="btn">Wir kommen vorbei</a>
-        <a href="#so-gehts" className="btn-ghost">Wie es funktioniert</a>
+        <Link href="/betriebe/registrieren" className="btn">Kostenlos registrieren</Link>
+        <Link href="/betriebe/anmelden" className="btn-ghost">Anmelden</Link>
+        <a href="#kontakt" className="btn-ghost">Wir kommen vorbei</a>
       </PageHeader>
 
       {/* Das Angebot */}
@@ -170,6 +172,13 @@ export default function PartnerPage() {
                 <p className="mt-3 text-[15px] leading-relaxed text-ink-soft">{s.text}</p>
               </div>
             ))}
+          </div>
+          <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <Link href="/betriebe/registrieren" className="btn">Jetzt Betrieb registrieren</Link>
+            <p className="m-0 text-[15px] text-ink-soft">
+              Schon dabei?{" "}
+              <Link href="/betriebe/anmelden" className="text-accent underline underline-offset-4">Anmelden</Link>
+            </p>
           </div>
         </div>
       </section>

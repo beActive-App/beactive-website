@@ -19,6 +19,8 @@ const abschnitte: Array<{ key: string; label: string; seite?: string; direkt?: b
   { key: 'sogehts', label: "So geht's" },
   { key: 'betriebe', label: 'Für Betriebe', seite: '/partner', direkt: true },
   { key: 'faq', label: 'FAQ', seite: '/faq' },
+  // Unternehmensbereich: Betriebe pflegen Profil, Termine und Angebote im Browser.
+  { key: 'login', label: 'Betriebe-Login', seite: '/betriebe', direkt: true },
 ]
 
 export default function SiteHeader() {
@@ -36,7 +38,9 @@ export default function SiteHeader() {
     label: a.label,
     href: a.direkt && a.seite ? a.seite : startseite ? `#${a.key}` : a.seite ?? `/#${a.key}`,
     // Hervorgehoben: beim Scrollen durch den Abschnitt oder auf der eigenen Seite
-    aktiv: startseite ? aktiv === a.key : a.seite === pathname,
+    aktiv: startseite
+      ? aktiv === a.key
+      : a.seite === pathname || (a.seite === '/betriebe' && pathname.startsWith('/betriebe')),
   }))
   const ctaHref = istGestartet ? appStoreUrl : startseite ? '#kontakt' : '/#kontakt'
   const ctaLabel = istGestartet ? 'App laden' : 'Auf die Liste'

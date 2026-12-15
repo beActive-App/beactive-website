@@ -58,15 +58,15 @@ const sections: {
     title: "Hosting der Website",
     paragraphs: [
       "Unsere Website wird von Vercel Inc. (USA) gehostet. Beim Aufruf der Website verarbeitet Vercel automatisch technische Daten in sogenannten Server-Logfiles, u. a. IP-Adresse, Datum und Uhrzeit des Zugriffs, aufgerufene Seite, Browsertyp und Betriebssystem. Diese Verarbeitung ist für den technischen Betrieb und die Absicherung der Website notwendig (Art. 6 Abs. 1 lit. f DSGVO, berechtigtes Interesse an einem funktionierenden und sicheren Betrieb).",
-      "Die Seiten unter links.beactiveapp.de, über die geteilte Event-Links sowie Links zur E-Mail-Bestätigung und zum Zurücksetzen des Passworts laufen, werden von Cloudflare, Inc. (USA) ausgeliefert. Dabei fallen dieselben technischen Zugriffsdaten an.",
-      "Die Website verwendet keine Cookies zu Analyse- oder Werbezwecken und bindet keine Inhalte von Drittanbietern ein. Schriftarten werden von unserem eigenen Server ausgeliefert; es wird dabei keine Verbindung zu Google aufgebaut. Links zu Instagram sind einfache Verweise – Daten werden erst übertragen, wenn du sie anklickst.",
+      "Die Seiten unter links.beactiveapp.de, über die geteilte Event-Links sowie Links zur E-Mail-Bestätigung und zum Zurücksetzen des Passworts laufen, werden von Netlify, Inc. (USA) ausgeliefert. Dabei fallen dieselben technischen Zugriffsdaten an.",
+      "Die Website verwendet keine Cookies zu Analyse- oder Werbezwecken und bindet keine Inhalte von Drittanbietern ein. Schriftarten werden von unserem eigenen Server ausgeliefert; es wird dabei keine Verbindung zu Google aufgebaut. Links zu Instagram sind einfache Verweise – Daten werden erst übertragen, wenn du sie anklickst. Eine Ausnahme ist der Unternehmensbereich für Betriebe (siehe „Unternehmensbereich auf der Website“).",
     ],
   },
   {
     title: "Anzeige von Events auf der Website",
     paragraphs: [
       "Auf der Startseite zeigen wir bevorstehende Events und Angebote, die Betriebe und unsere Redaktionsaccounts in der BeActive App öffentlich eingestellt haben: Titel, Zeitpunkt, Ort, Name des Betriebs bzw. des Veranstalters, bei Angeboten die Preisangaben sowie gegebenenfalls einen Link zur Seite des Veranstalters. Events privater Nutzer erscheinen nicht auf der Website.",
-      "Diese Daten ruft unser Server bei unserem Auftragsverarbeiter Supabase (Serverstandort EU, Frankfurt) ab und liefert sie als Teil der Seite aus. Dein Browser baut dabei keine Verbindung zu Supabase auf; von dir als Besucher werden für diese Anzeige keine Daten verarbeitet.",
+      "Diese Daten ruft unser Server bei unserem Auftragsverarbeiter Supabase (Serverstandort EU, Irland) ab und liefert sie als Teil der Seite aus. Dein Browser baut dabei keine Verbindung zu Supabase auf; von dir als Besucher werden für diese Anzeige keine Daten verarbeitet.",
     ],
   },
   {
@@ -80,6 +80,15 @@ const sections: {
     paragraphs: [
       "Über das Formular auf unserer Seite für Betriebe verarbeiten wir die von dir angegebenen Daten (Name des Betriebs, Name der Ansprechpartnerin oder des Ansprechpartners, E-Mail-Adresse oder Telefonnummer sowie freiwillige Angaben zu auslastungsschwachen Zeiten und deiner Nachricht) ausschließlich, um deine Anfrage zu beantworten und eine mögliche Partnerschaft anzubahnen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (vorvertragliche Maßnahme) bzw. Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Beantwortung von Anfragen).",
       "Die Anfrage wird über unseren Hosting-Anbieter per E-Mail an unser Postfach übermittelt und dort verarbeitet; schlägt der Versand fehl, wird sie vorübergehend im Server-Protokoll festgehalten, damit sie nicht verloren geht. Eine Weitergabe an Dritte zu Werbezwecken findet nicht statt. Wir löschen die Daten, sobald die Anfrage abschließend bearbeitet ist und keine Partnerschaft zustande kommt, sofern keine gesetzlichen Aufbewahrungspflichten entgegenstehen.",
+    ],
+  },
+  {
+    title: "Unternehmensbereich auf der Website",
+    paragraphs: [
+      "Betriebe können sich unter beactiveapp.de/betriebe registrieren und anmelden, um ihr Profil, ihre Termine und ihre Angebote im Browser zu pflegen und Direktnachrichten zu lesen und zu beantworten. Es ist dasselbe Nutzerkonto wie in der BeActive App; verarbeitet werden dieselben Daten wie dort (siehe „Nutzerkonto und Profil in der BeActive App“, „Events, Chat und Kontakte“ und „Direktnachrichten mit Betrieben“): E-Mail-Adresse und Passwort, die Angaben im Profil des Betriebs einschließlich Adresse, Öffnungszeiten, Links, Logo und Fotos, die eingestellten Termine und Angebote mit Bildern und – bei Terminen für ausgewählte Personen – die Liste der Eingeladenen sowie die Direktnachrichten mit Text und Fotos. Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO).",
+      "Anders als auf den übrigen Seiten baut dein Browser im Unternehmensbereich eine direkte Verbindung zu unserem Auftragsverarbeiter Supabase (Serverstandort EU, Irland) auf. Anmeldedaten, Profilangaben, Nachrichten und Bilder werden dorthin übertragen und nicht über unseren Website-Hoster geleitet. Damit neue Nachrichten sofort erscheinen, bleibt diese Verbindung offen, solange du angemeldet bist und die Seite geöffnet hast. Supabase verarbeitet dabei auch deine IP-Adresse.",
+      "Damit du angemeldet bleibst, speichert die Website nach der Anmeldung ein Anmelde-Token im lokalen Speicher deines Browsers (localStorage, Eintrag „beactive-betriebe“). Das ist für die von dir gewünschte Anmeldung technisch erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG) und wird beim Abmelden gelöscht. Hast du bei der Registrierung den Namen des Betriebs angegeben, wird er bis zum ersten Speichern des Profils ebenfalls dort zwischengespeichert. Cookies setzen wir dafür nicht.",
+      "Für die Adress-Vorschläge im Profil und bei Terminen wird dein Suchtext zusammen mit deiner IP-Adresse an den Geocoding-Dienst Photon der komoot GmbH (Potsdam, Deutschland) übermittelt – erst, wenn du in das Adressfeld tippst.",
     ],
   },
   {
@@ -220,7 +229,7 @@ const sections: {
   {
     title: "Änderungen dieser Datenschutzerklärung",
     paragraphs: [
-      "Wir passen diese Datenschutzerklärung an, wenn sich unsere Datenverarbeitung oder die Rechtslage ändert. Es gilt jeweils die aktuelle, auf dieser Seite veröffentlichte Fassung.\n\nStand: November 2026",
+      "Wir passen diese Datenschutzerklärung an, wenn sich unsere Datenverarbeitung oder die Rechtslage ändert. Es gilt jeweils die aktuelle, auf dieser Seite veröffentlichte Fassung.\n\nStand: Dezember 2026",
     ],
   },
 ];
