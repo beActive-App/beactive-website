@@ -4,10 +4,14 @@ import Link from 'next/link'
 import { usePortal } from './PortalProvider'
 import { useLaunch } from '@/components/site/LaunchContext'
 import styles from './Portal.module.css'
+import { KONTO_HINZUFUEGEN, KontenListe } from './KontoWechsler'
+import { kontoName } from '@/lib/portal/tresor'
 
 export default function Konto() {
-  const { session, abmelden } = usePortal()
+  const { session, abmelden, alleAbmelden, meldetAb, konten } = usePortal()
   const { istGestartet, appStoreUrl } = useLaunch()
+  // Das Konto, in dem es nach dem Abmelden weitergeht (das zuletzt genutzte andere).
+  const naechstes = konten.find((k) => k.userId !== session?.user.id)
 
   return (
     <div>
@@ -18,8 +22,39 @@ export default function Konto() {
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href="/betriebe/passwort" className="btn-ghost">Passwort ändern</Link>
-          <button type="button" className="btn-ghost" onClick={() => void abmelden()}>Abmelden</button>
+          <button type="button" className="btn-ghost" onClick={() => void abmelden()} disabled={meldetAb}>
+            {meldetAb ? 'Wird abgemeldet …' : 'Abmelden'}
+          </button>
         </div>
+        {naechstes && (
+          <p className={styles.feldHinweis}>
+            „Abmelden“ meldet nur dieses Konto ab. Danach geht es in „{kontoName(naechstes)}“ weiter.
+          </p>
+        )}
+      </div>
+
+      <div className={styles.abschnitt}>
+        <h2>Konten in diesem Browser</h2>
+        <p className={styles.text}>
+          Mehrere Betriebe? Einmal anmelden, danach mit einem Klick wechseln – das Passwort brauchst du nur dieses
+          eine Mal. Die Konten bleiben in diesem Browser angemeldet, bis du sie abmeldest oder entfernst.
+        </p>
+        <div className="mt-4 max-w-[460px]">
+          <KontenListe />
+        </div>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Link href={KONTO_HINZUFUEGEN} className="btn-ghost">Konto hinzufügen</Link>
+          {naechstes && (
+            <button type="button" className="btn-ghost" onClick={() => void alleAbmelden()} disabled={meldetAb}>
+              Alle abmelden
+            </button>
+          )}
+        </div>
+        {naechstes && (
+          <p className={styles.feldHinweis}>
+            An einem Rechner, den mehrere Leute benutzen: Mit „Alle abmelden“ bleibt keine Anmeldung zurück.
+          </p>
+        )}
       </div>
 
       <div className={styles.abschnitt}>

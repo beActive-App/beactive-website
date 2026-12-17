@@ -13,6 +13,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import { usePortal } from './PortalProvider'
 import { Laedt, Meldung, cx } from './Bausteine'
+import KontoWechsler from './KontoWechsler'
 import styles from './Portal.module.css'
 import { profilIstFertig, profilIstLeer, type Profil } from '@/lib/portal/typen'
 
@@ -46,7 +47,8 @@ export default function PortalSeite({
 }) {
   const router = useRouter()
   const pathname = usePathname()
-  const { konfiguriert, zustand, session, profil, profilLaedt, profilFehler, ladeProfil, abmelden, ungelesen } = usePortal()
+  const { konfiguriert, zustand, session, profil, profilLaedt, profilFehler, ladeProfil, abmelden, meldetAb, ungelesen, kontoHinweis } =
+    usePortal()
 
   const privat = profil !== null && !profilIstLeer(profil) && profil.account_type !== 'business'
   const gesperrt = profil !== null && (profil.is_disabled || profil.banned_at !== null)
@@ -86,7 +88,9 @@ export default function PortalSeite({
   }
 
   const abmeldeKnopf = (
-    <button type="button" className="btn-ghost self-start" onClick={() => void abmelden()}>Abmelden</button>
+    <button type="button" className="btn-ghost self-start" onClick={() => void abmelden()} disabled={meldetAb}>
+      {meldetAb ? 'Wird abgemeldet …' : 'Abmelden'}
+    </button>
   )
 
   if (gesperrt) {
@@ -144,6 +148,7 @@ export default function PortalSeite({
                 {profil?.is_verified && <span className={styles.siegel}>✓ Verifiziert</span>}
               </h1>
             </div>
+            <KontoWechsler />
           </div>
           <nav className={styles.reiter} aria-label="Unternehmensbereich">
             {reiter.map((r) => {
@@ -162,7 +167,16 @@ export default function PortalSeite({
         </div>
       </section>
       <section className="py-10 md:py-14">
-        <div className="wrap max-w-[860px]">{children(profil)}</div>
+        {/* key: Nach einem Konto-Wechsel fängt jede Seite frisch an – nichts
+            vom vorherigen Konto bleibt in einem Formular stehen. */}
+        <div className="wrap max-w-[860px]" key={session?.user.id}>
+          {kontoHinweis && (
+            <div className="mb-6">
+              <Meldung art="ok">{kontoHinweis}</Meldung>
+            </div>
+          )}
+          {children(profil)}
+        </div>
       </section>
     </>
   )
