@@ -140,6 +140,74 @@ export async function beendeAnmeldung(z: Zugang, zugangsToken: string): Promise<
   }
 }
 
+/** Ein Redaktionskonto, wie die Datenbank es einem Admin auflistet. */
+export type Redaktionskonto = {
+  id: string
+  full_name: string | null
+  curated_for: string | null
+  avatar_url: string | null
+  is_disabled: boolean
+  unread_count: number
+}
+
+/** Alle Redaktionskonten; null, wenn die Abfrage nicht klappte. Nur mit dem Token eines Admins kommt etwas zurück. */
+export async function ladeRedaktionskonten(z: Zugang, adminToken: string): Promise<Redaktionskonto[] | null> {
+  try {
+    const antwort = await fetch(`${z.url}/rest/v1/rpc/admin_curated_accounts`, {
+      method: 'POST',
+      headers: kopf(z, adminToken),
+      body: '{}',
+      signal: zeitlimit(),
+    })
+    if (!antwort.ok) return null
+    const daten: unknown = await antwort.json()
+    return Array.isArray(daten) ? (daten as Redaktionskonto[]) : null
+  } catch {
+    return null
+  }
+}
+
+/** Ablauf eines Zugangs-Tokens (steht im Token selbst); 0, wenn er sich nicht lesen lässt. */
+function ablaufVon(zugangsToken: string): number {
+  try {
+    const teil = zugangsToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const exp: unknown = (JSON.parse(atob(teil)) as { exp?: unknown }).exp
+    return typeof exp === 'number' ? exp : 0
+  } catch {
+    return 0
+  }
+}
+
+/**
+ * Lässt sich vom Server eine Anmeldung für ein Redaktionskonto ausstellen
+ * (Funktion `admin-curated-session`, wie in der App). Der Server prüft, dass
+ * der Aufrufer Admin ist, und schreibt jeden Zugriff ins Protokoll.
+ */
+export async function oeffneRedaktionskonto(
+  z: Zugang,
+  adminToken: string,
+  kontoId: string,
+): Promise<{ userId: string; email: string; tokens: KontoTokens } | null> {
+  try {
+    const antwort = await fetch(`${z.url}/functions/v1/admin-curated-session`, {
+      method: 'POST',
+      headers: kopf(z, adminToken),
+      body: JSON.stringify({ account_id: kontoId }),
+      signal: zeitlimit(),
+    })
+    if (!antwort.ok) return null
+    const d = (await antwort.json()) as { user_id?: string; email?: string; access_token?: string; refresh_token?: string }
+    if (!d.user_id || !d.access_token || !d.refresh_token || d.user_id !== kontoId) return null
+    return {
+      userId: d.user_id,
+      email: d.email ?? '',
+      tokens: { zugang: d.access_token, erneuern: d.refresh_token, ablauf: ablaufVon(d.access_token) },
+    }
+  } catch {
+    return null
+  }
+}
+
 /** Zahl der ungelesenen Nachrichten eines Kontos; null, wenn es sich nicht abfragen ließ. */
 export async function zaehleUngelesen(z: Zugang, zugangsToken: string): Promise<number | null> {
   try {

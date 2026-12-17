@@ -82,12 +82,14 @@ export type Profil = {
   longitude: number | null
   is_verified: boolean
   is_disabled: boolean
+  /** Admin-Konto: sieht zusätzlich den Admin-Bereich. Setzen kann das nur die Datenbank selbst. */
+  is_admin: boolean
   banned_at: string | null
   deleted_at: string | null
 }
 
 export const PROFIL_SPALTEN =
-  'id, email, full_name, description, avatar_url, city, account_type, website, instagram_handle, opening_hours, opening_hours_json, auto_post_during_hours, business_images, reservation_url, address, postal_code, latitude, longitude, is_verified, is_disabled, banned_at, deleted_at'
+  'id, email, full_name, description, avatar_url, city, account_type, website, instagram_handle, opening_hours, opening_hours_json, auto_post_during_hours, business_images, reservation_url, address, postal_code, latitude, longitude, is_verified, is_disabled, is_admin, banned_at, deleted_at'
 
 /** So viele Fotos lässt die Datenbank im Profil zu. */
 export const MAX_BETRIEBSFOTOS = 10

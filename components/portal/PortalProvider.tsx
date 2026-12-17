@@ -17,12 +17,22 @@ import {
   keineKonten,
   kontoName,
   merkeAnmeldung,
+  merkeAusgeliehen,
   merkeProfil,
   tokensVon,
   vergissKonto as vergissImTresor,
+  weichtFuer,
   type GemerktesKonto,
 } from '@/lib/portal/tresor'
-import { beendeAnmeldung, frischeTokens, pruefeAnmeldung, zaehleUngelesen } from '@/lib/portal/konten'
+import {
+  beendeAnmeldung,
+  frischeTokens,
+  ladeRedaktionskonten as holeRedaktionskonten,
+  oeffneRedaktionskonto as holeRedaktionsSitzung,
+  pruefeAnmeldung,
+  zaehleUngelesen,
+  type Redaktionskonto,
+} from '@/lib/portal/konten'
 import styles from './Portal.module.css'
 
 type Zustand =
@@ -83,6 +93,13 @@ type PortalWert = {
   /** Ungelesene Nachrichten der anderen gemerkten Konten, je Konto */
   andereUngelesen: Record<string, number>
   ladeAndereUngelesen: (erzwingen?: boolean) => Promise<void>
+  /**
+   * Alle Redaktionskonten – nur, solange ein Admin-Konto in diesem Browser
+   * angemeldet ist (aktiv oder gemerkt). null: ließ sich nicht laden.
+   */
+  ladeRedaktionskonten: () => Promise<Redaktionskonto[] | null>
+  /** Öffnet ein Redaktionskonto im Namen des Admins und wechselt hinein. Rückgabe: Fehlertext, leer bei Erfolg. */
+  oeffneRedaktionskonto: (konto: Redaktionskonto) => Promise<string>
   /** Kurze Bestätigung nach einem Wechsel („Du bist jetzt als … angemeldet“), sonst leer */
   kontoHinweis: string
   /** Zahl der ungelesenen Nachrichten von Gästen (für den Reiter) */
@@ -307,7 +324,9 @@ export default function PortalProvider({
 
   // Name und Logo des aktiven Kontos für die Konten-Auswahl festhalten.
   useEffect(() => {
-    if (profil && profil.id === userId) merkeProfil(profil.id, profil.full_name ?? '', profil.avatar_url ?? '')
+    if (profil && profil.id === userId) {
+      merkeProfil(profil.id, profil.full_name ?? '', profil.avatar_url ?? '', profil.is_admin === true)
+    }
   }, [profil, userId])
 
   // Profil laden, sobald jemand angemeldet ist. Der Aufruf läuft in einem
@@ -455,6 +474,39 @@ export default function PortalProvider({
     [wechsleStill, zeigeKontoHinweis],
   )
 
+  // Nimmt eine gemerkte, nicht aktive Anmeldung aus dem Browser und beendet sie auf dem Server.
+  const entferneStill = useCallback(
+    async (ziel: string) => {
+      if (ziel === aktiv.current) return
+      const frisch = await frischeTokens(zugang, ziel)
+      vergissImTresor(ziel)
+      setAndereUngelesen((alle) => Object.fromEntries(Object.entries(alle).filter(([id]) => id !== ziel)))
+      if (frisch.art === 'ok') await beendeAnmeldung(zugang, frisch.zugang)
+    },
+    [zugang],
+  )
+
+  // Die Redaktionskonten, die ein Admin geöffnet hat, gehören zu ihm: Ohne
+  // ihn sollen sie nicht im Browser liegen bleiben (wie in der App).
+  const raeumeAusgeliehene = useCallback(
+    async (adminId: string) => {
+      for (const k of gemerkteKonten()) {
+        if (k.vonAdmin === adminId) await entferneStill(k.userId)
+      }
+    },
+    [entferneStill],
+  )
+
+  // Ein gemerktes Konto entfernen, ohne erst hineinzuwechseln.
+  const entferneKonto = useCallback(
+    async (ziel: string) => {
+      if (ziel === aktiv.current) return
+      await raeumeAusgeliehene(ziel)
+      await entferneStill(ziel)
+    },
+    [entferneStill, raeumeAusgeliehene],
+  )
+
   // Meldet das aktive Konto in diesem Browser ab. scope 'local': nur dieser
   // Browser, die App auf dem Handy bleibt angemeldet.
   const meldeHierAb = useCallback(async () => {
@@ -491,6 +543,8 @@ export default function PortalProvider({
       const ich = aktiv.current
       const { data } = await supabase.auth.getSession()
       const altesToken = data.session?.access_token
+      // Geht der Admin, gehen die Redaktionskonten mit, die er geöffnet hat.
+      if (ich) await raeumeAusgeliehene(ich)
       // Weiter im zuletzt genutzten anderen Konto, wenn es eins gibt.
       for (const k of gemerkteKonten()) {
         if (k.userId === ich) continue
@@ -512,19 +566,7 @@ export default function PortalProvider({
       abmeldenLaeuft.current = false
       setMeldetAb(false)
     }
-  }, [supabase, zugang, wechsleStill, zeigeKontoHinweis, meldeHierAb])
-
-  // Ein gemerktes Konto entfernen, ohne erst hineinzuwechseln.
-  const entferneKonto = useCallback(
-    async (ziel: string) => {
-      if (ziel === aktiv.current) return
-      const frisch = await frischeTokens(zugang, ziel)
-      vergissImTresor(ziel)
-      setAndereUngelesen((alle) => Object.fromEntries(Object.entries(alle).filter(([id]) => id !== ziel)))
-      if (frisch.art === 'ok') await beendeAnmeldung(zugang, frisch.zugang)
-    },
-    [zugang],
-  )
+  }, [supabase, zugang, wechsleStill, zeigeKontoHinweis, meldeHierAb, raeumeAusgeliehene])
 
   const alleAbmelden = useCallback(async () => {
     if (!supabase || abmeldenLaeuft.current || wechselLaeuft.current) return
@@ -578,7 +620,8 @@ export default function PortalProvider({
       const ich = aktiv.current
       const zahlen: Record<string, number> = {}
       for (const k of gemerkteKonten()) {
-        if (k.userId === ich) continue
+        // Geöffnete Redaktionskonten zählt schon deren eigene Liste.
+        if (k.userId === ich || k.vonAdmin) continue
         const frisch = await frischeTokens(zugang, k.userId)
         if (frisch.art !== 'ok') continue
         const zahl = await zaehleUngelesen(zugang, frisch.zugang)
@@ -592,7 +635,7 @@ export default function PortalProvider({
 
   // Die Zahlen der anderen Konten: gleich nach jedem Wechsel (das Konto, das
   // man verlassen hat, gehört jetzt dazu) und danach jede Minute.
-  const andereAnzahl = konten.filter((k) => k.userId !== userId).length
+  const andereAnzahl = konten.filter((k) => k.userId !== userId && !k.vonAdmin).length
   useEffect(() => {
     if (!userId || andereAnzahl === 0) return
     const t = window.setTimeout(() => void ladeAndereUngelesen(true), 0)
@@ -604,6 +647,68 @@ export default function PortalProvider({
       window.clearInterval(takt)
     }
   }, [userId, andereAnzahl, ladeAndereUngelesen])
+
+  // Redaktionskonten: Der Admin darf sie öffnen, ohne ihr Passwort zu
+  // kennen. Dafür braucht es das Token des Admin-Kontos – das aktive oder,
+  // wenn gerade ein Redaktionskonto aktiv ist, das gemerkte.
+  const adminToken = useCallback(async (): Promise<{ id: string; token: string } | null> => {
+    const admin = gemerkteKonten().find((k) => k.admin)
+    if (!admin || !supabase) return null
+    if (admin.userId === aktiv.current) {
+      const { data } = await supabase.auth.getSession()
+      return data.session ? { id: admin.userId, token: data.session.access_token } : null
+    }
+    const frisch = await frischeTokens(zugang, admin.userId)
+    return frisch.art === 'ok' ? { id: admin.userId, token: frisch.zugang } : null
+  }, [supabase, zugang])
+
+  const ladeRedaktionskonten = useCallback(async () => {
+    const admin = await adminToken()
+    return admin ? holeRedaktionskonten(zugang, admin.token) : null
+  }, [adminToken, zugang])
+
+  const oeffneRedaktionskonto = useCallback(
+    async (konto: Redaktionskonto): Promise<string> => {
+      if (konto.id === aktiv.current) return ''
+      // Schon geöffnet: einfach hineinwechseln. Ist die Anmeldung inzwischen
+      // abgelaufen, hat der Wechsel den Eintrag entfernt – dann neu öffnen.
+      if (tokensVon(konto.id)) {
+        const text = await wechsleKonto(konto.id)
+        if (!text || tokensVon(konto.id)) return text
+      }
+      const admin = await adminToken()
+      if (!admin) return 'Dafür muss das Admin-Konto in diesem Browser angemeldet sein.'
+      const sitzung = await holeRedaktionsSitzung(zugang, admin.token, konto.id)
+      if (!sitzung) return 'Das Redaktionskonto ließ sich nicht öffnen. Bitte versuch es noch einmal.'
+      // Ist der Tresor voll, weicht das am längsten ungenutzte geöffnete
+      // Redaktionskonto – und zwar richtig: Seine Anmeldung wird auch auf
+      // dem Server beendet, nicht nur hier vergessen.
+      const weicht = weichtFuer(sitzung.userId, aktiv.current)
+      if (weicht) await entferneStill(weicht)
+      merkeAusgeliehen(
+        { userId: sitzung.userId, email: sitzung.email, name: konto.full_name ?? '', logo: konto.avatar_url ?? '' },
+        sitzung.tokens,
+        admin.id,
+        aktiv.current ?? '',
+      )
+      return wechsleKonto(konto.id)
+    },
+    [adminToken, wechsleKonto, zugang, entferneStill],
+  )
+
+  // Liegt ein geöffnetes Redaktionskonto noch im Browser, sein Admin aber
+  // nicht mehr (Anmeldung abgelaufen, in einem anderen Tab entfernt), wird
+  // es aufgeräumt. Das gerade aktive bleibt, bis man es verlässt.
+  useEffect(() => {
+    const verwaist = konten.filter(
+      (k) => k.vonAdmin && k.userId !== userId && !konten.some((a) => a.userId === k.vonAdmin),
+    )
+    if (verwaist.length === 0) return
+    const t = window.setTimeout(() => {
+      for (const k of verwaist) void entferneStill(k.userId)
+    }, 0)
+    return () => window.clearTimeout(t)
+  }, [konten, userId, entferneStill])
 
   // Wechsel aus einem anderen Tab: übernehmen oder zurückwechseln.
   const fremdName = fremd
@@ -651,6 +756,8 @@ export default function PortalProvider({
       entferneKonto,
       andereUngelesen,
       ladeAndereUngelesen,
+      ladeRedaktionskonten,
+      oeffneRedaktionskonto,
       kontoHinweis,
       ungelesen,
       ladeUngelesen,
@@ -659,7 +766,7 @@ export default function PortalProvider({
     [
       konfiguriert, supabase, zustand, session, profil, profilGeladen, profilFehler, linkFehlerWeg,
       vergissLinkFehler, ladeProfil, abmelden, alleAbmelden, meldetAb, weiteresKontoAnmelden, konten, wechsleKonto, wechselt, entferneKonto,
-      andereUngelesen, ladeAndereUngelesen, kontoHinweis, ungelesen, ladeUngelesen, beiNachricht,
+      andereUngelesen, ladeAndereUngelesen, ladeRedaktionskonten, oeffneRedaktionskonto, kontoHinweis, ungelesen, ladeUngelesen, beiNachricht,
     ],
   )
 

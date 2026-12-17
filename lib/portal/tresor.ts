@@ -26,6 +26,13 @@ export type GemerktesKonto = {
   logo: string
   /** Wann das Konto zuletzt aktiv war (Millisekunden seit 1970) */
   zuletzt: number
+  /** Admin-Konto: Es darf Redaktionskonten öffnen. */
+  admin: boolean
+  /**
+   * Bei einem Redaktionskonto, das ein Admin geöffnet hat: dessen userId,
+   * sonst leer. Solche Anmeldungen gehören zum Admin – geht er, gehen sie mit.
+   */
+  vonAdmin: string
 }
 
 /** Das Token-Paar einer Anmeldung. Wer es hat, ist dieses Konto. */
@@ -73,6 +80,8 @@ function lies(): Eintrag[] {
       name: typeof e.name === 'string' ? e.name : '',
       logo: typeof e.logo === 'string' ? e.logo : '',
       zuletzt: typeof e.zuletzt === 'number' ? e.zuletzt : 0,
+      admin: e.admin === true,
+      vonAdmin: typeof e.vonAdmin === 'string' ? e.vonAdmin : '',
       zugang: e.zugang,
       erneuern: e.erneuern,
       ablauf: typeof e.ablauf === 'number' ? e.ablauf : 0,
@@ -112,7 +121,7 @@ export function gemerkteKonten(): GemerktesKonto[] {
   if (text !== letzterText) {
     letzterText = text
     letzteListe = lies()
-      .map(({ userId, email, name, logo, zuletzt }) => ({ userId, email, name, logo, zuletzt }))
+      .map(({ userId, email, name, logo, zuletzt, admin, vonAdmin }) => ({ userId, email, name, logo, zuletzt, admin, vonAdmin }))
       .sort((a, b) => b.zuletzt - a.zuletzt)
   }
   return letzteListe
@@ -179,12 +188,61 @@ export function merkeAnmeldung(
     name: alt?.name ?? '',
     logo: alt?.logo ?? '',
     zuletzt: jetzt,
+    admin: alt?.admin ?? false,
+    vonAdmin: alt?.vonAdmin ?? '',
     ...tokens,
   }
-  const rest = liste.filter((x) => x.userId !== konto.userId).sort((a, b) => b.zuletzt - a.zuletzt)
-  // Über der Grenze fällt weg, was am längsten nicht genutzt wurde – nie
-  // das Konto, das gerade gespeichert wird.
-  schreib([neu, ...rest].slice(0, MAX_KONTEN))
+  schreib(kuerze(neu, liste))
+}
+
+/**
+ * Setzt `neu` an den Anfang und hält die Grenze ein. Über der Grenze fällt
+ * weg, was am längsten nicht genutzt wurde – zuerst geöffnete
+ * Redaktionskonten (die lassen sich jederzeit neu öffnen), nie das Konto,
+ * das gerade gespeichert wird, und nie `schonen` (das aktive Konto).
+ */
+function kuerze(neu: Eintrag, liste: Eintrag[], schonen = ''): Eintrag[] {
+  const rest = liste.filter((x) => x.userId !== neu.userId).sort((a, b) => b.zuletzt - a.zuletzt)
+  // Von hinten gesucht: Dort steht, was am längsten nicht genutzt wurde.
+  const aeltestes = (passt: (x: Eintrag) => boolean) => {
+    for (let i = rest.length - 1; i >= 0; i--) if (passt(rest[i])) return i
+    return -1
+  }
+  while (rest.length + 1 > MAX_KONTEN) {
+    let weg = aeltestes((x) => x.vonAdmin !== '' && x.userId !== schonen)
+    if (weg < 0) weg = aeltestes((x) => x.userId !== schonen)
+    rest.splice(weg >= 0 ? weg : rest.length - 1, 1)
+  }
+  return [neu, ...rest]
+}
+
+/**
+ * Ist der Tresor voll, muss für ein neu geöffnetes Redaktionskonto ein
+ * anderes weichen. Gibt zurück, welches: das am längsten ungenutzte
+ * geöffnete Redaktionskonto, nie das aktive. So kann der Aufrufer dessen
+ * Anmeldung vorher auch auf dem Server beenden, statt sie nur zu vergessen.
+ * null: Es ist noch Platz, oder es gibt kein solches Konto.
+ */
+export function weichtFuer(neuId: string, aktivId: string | null): string | null {
+  const liste = lies()
+  if (liste.length < MAX_KONTEN || liste.some((x) => x.userId === neuId)) return null
+  const geoeffnete = liste.filter((x) => x.vonAdmin && x.userId !== aktivId).sort((a, b) => a.zuletzt - b.zuletzt)
+  return geoeffnete[0]?.userId ?? null
+}
+
+/**
+ * Legt ein Redaktionskonto ab, das der Admin `vonAdmin` gerade geöffnet
+ * hat. Aktiv wird es erst durch den anschließenden Wechsel.
+ */
+export function merkeAusgeliehen(
+  konto: { userId: string; email: string; name: string; logo: string },
+  tokens: KontoTokens,
+  vonAdmin: string,
+  /** Das gerade aktive Konto – es darf dabei nicht aus dem Tresor fallen. */
+  aktivId: string,
+  jetzt: number = Date.now(),
+) {
+  schreib(kuerze({ ...konto, zuletzt: jetzt, admin: false, vonAdmin, ...tokens }, lies(), aktivId))
 }
 
 /**
@@ -202,12 +260,12 @@ export function ersetzeTokens(userId: string, altesErneuern: string, neu: KontoT
   return true
 }
 
-/** Name und Logo für die Auswahl. Ohne gemerkte Anmeldung passiert nichts. */
-export function merkeProfil(userId: string, name: string, logo: string) {
+/** Name, Logo und Admin-Kennzeichen für die Auswahl. Ohne gemerkte Anmeldung passiert nichts. */
+export function merkeProfil(userId: string, name: string, logo: string, admin: boolean) {
   const liste = lies()
   const e = liste.find((x) => x.userId === userId)
-  if (!e || (e.name === name && e.logo === logo)) return
-  schreib(liste.map((x) => (x.userId === userId ? { ...x, name, logo } : x)))
+  if (!e || (e.name === name && e.logo === logo && e.admin === admin)) return
+  schreib(liste.map((x) => (x.userId === userId ? { ...x, name, logo, admin } : x)))
 }
 
 /** Nimmt ein Konto aus dem Tresor. Die Anmeldung auf dem Server beendet das nicht. */

@@ -4,14 +4,15 @@ import Link from 'next/link'
 import { usePortal } from './PortalProvider'
 import { useLaunch } from '@/components/site/LaunchContext'
 import styles from './Portal.module.css'
-import { KONTO_HINZUFUEGEN, KontenListe } from './KontoWechsler'
+import { KONTO_HINZUFUEGEN, KontenListe, RedaktionsListe } from './KontoWechsler'
 import { kontoName } from '@/lib/portal/tresor'
 
 export default function Konto() {
   const { session, abmelden, alleAbmelden, meldetAb, konten } = usePortal()
   const { istGestartet, appStoreUrl } = useLaunch()
   // Das Konto, in dem es nach dem Abmelden weitergeht (das zuletzt genutzte andere).
-  const naechstes = konten.find((k) => k.userId !== session?.user.id)
+  // Redaktionskonten, die dieses Konto als Admin geöffnet hat, gehen beim Abmelden mit.
+  const naechstes = konten.find((k) => k.userId !== session?.user.id && k.vonAdmin !== session?.user.id)
 
   return (
     <div>
@@ -41,6 +42,7 @@ export default function Konto() {
         </p>
         <div className="mt-4 max-w-[460px]">
           <KontenListe />
+          <RedaktionsListe />
         </div>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link href={KONTO_HINZUFUEGEN} className="btn-ghost">Konto hinzufügen</Link>

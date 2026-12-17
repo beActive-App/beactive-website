@@ -10,7 +10,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { usePortal } from './PortalProvider'
 import { Laedt, Meldung, cx } from './Bausteine'
 import KontoWechsler from './KontoWechsler'
@@ -18,7 +18,8 @@ import styles from './Portal.module.css'
 import { profilIstFertig, profilIstLeer, type Profil } from '@/lib/portal/typen'
 
 // `auch`: Unterseiten, bei denen derselbe Reiter markiert bleibt.
-const reiter: Array<{ href: string; label: string; auch?: string[] }> = [
+// `unterseiten`: Alles unterhalb der Adresse gehört zum Reiter.
+const reiter: Array<{ href: string; label: string; auch?: string[]; unterseiten?: boolean }> = [
   { href: '/betriebe', label: 'Übersicht' },
   { href: '/betriebe/termin', label: 'Neuer Termin' },
   { href: '/betriebe/nachrichten', label: 'Nachrichten' },
@@ -41,9 +42,12 @@ export default function PortalSeite({
   children,
   /** Die Profil-Seite selbst darf man auch mit unfertigem Profil sehen. */
   ohneFertigesProfil = false,
+  /** Seiten des Admin-Bereichs: nur für Konten mit `is_admin`. */
+  nurAdmin = false,
 }: {
   children: (profil: Profil | null) => React.ReactNode
   ohneFertigesProfil?: boolean
+  nurAdmin?: boolean
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -64,6 +68,21 @@ export default function PortalSeite({
   useEffect(() => {
     if (zumProfil) router.replace('/betriebe/profil')
   }, [zumProfil, router])
+
+  // Auf dem Handy passen nicht alle Reiter nebeneinander. Der aktive soll
+  // trotzdem zu sehen sein – deshalb die Leiste (nur die Leiste, nicht die
+  // Seite) so weit schieben, bis er im Bild ist.
+  const leiste = useRef<HTMLElement>(null)
+  const istAdmin = profil?.is_admin === true
+  useEffect(() => {
+    const nav = leiste.current
+    const aktiv = nav?.querySelector<HTMLElement>(`.${styles.aktiv}`)
+    if (!nav || !aktiv) return
+    const rahmen = nav.getBoundingClientRect()
+    const feld = aktiv.getBoundingClientRect()
+    if (feld.right > rahmen.right) nav.scrollLeft += feld.right - rahmen.right
+    else if (feld.left < rahmen.left) nav.scrollLeft -= rahmen.left - feld.left
+  }, [pathname, istAdmin, zustand, profilLaedt])
 
   if (!konfiguriert) {
     return (
@@ -134,7 +153,20 @@ export default function PortalSeite({
     )
   }
 
+  if (nurAdmin && !profil?.is_admin) {
+    return (
+      <Hinweisseite titel="Nur für Admins">
+        <p className="m-0">Diese Seite gehört zum Admin-Bereich. Mit diesem Konto ist sie nicht erreichbar.</p>
+        <Link href="/betriebe" className="btn-ghost self-start">Zur Übersicht</Link>
+      </Hinweisseite>
+    )
+  }
+
   const name = profil && !profilIstLeer(profil) ? profil.full_name : 'Willkommen'
+  // Der Admin-Reiter kommt nur beim Admin-Konto dazu (wie der Admin-Tab in der App).
+  const alleReiter = profil?.is_admin
+    ? [...reiter, { href: '/betriebe/admin', label: 'Admin', unterseiten: true }]
+    : reiter
 
   return (
     <>
@@ -150,9 +182,12 @@ export default function PortalSeite({
             </div>
             <KontoWechsler />
           </div>
-          <nav className={styles.reiter} aria-label="Unternehmensbereich">
-            {reiter.map((r) => {
-              const aktiv = pathname === r.href || (r.auch?.includes(pathname) ?? false)
+          <nav ref={leiste} className={styles.reiter} aria-label="Unternehmensbereich">
+            {alleReiter.map((r) => {
+              const aktiv =
+                pathname === r.href ||
+                (r.auch?.includes(pathname) ?? false) ||
+                (r.unterseiten === true && pathname.startsWith(`${r.href}/`))
               const zahl = r.href === '/betriebe/nachrichten' ? ungelesen : 0
               return (
                 <Link key={r.href} href={r.href} className={cx(aktiv && styles.aktiv)} aria-current={pathname === r.href ? 'page' : undefined}>

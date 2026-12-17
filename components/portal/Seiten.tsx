@@ -13,6 +13,10 @@ import Konto from './Konto'
 import Automatik from './Automatik'
 import Nachrichten from './Nachrichten'
 import { Laedt } from './Bausteine'
+import AdminStart from './admin/AdminStart'
+import AdminNutzer from './admin/AdminNutzer'
+import AdminTermine from './admin/AdminTermine'
+import AdminMeldungen from './admin/AdminMeldungen'
 
 export function UebersichtSeite() {
   return <PortalSeite>{(profil) => (profil ? <Uebersicht profil={profil} /> : null)}</PortalSeite>
@@ -65,4 +69,41 @@ export function NachrichtenSeite() {
       }
     </PortalSeite>
   )
+}
+
+// ── Admin-Bereich (nur für Konten mit is_admin) ──────────────────────
+// `nurAdmin` blendet die Seiten für alle anderen aus. Das ist nur
+// Bequemlichkeit: Die Datenbank gäbe einem Nicht-Admin ohnehin nichts heraus.
+
+export function AdminStartSeite() {
+  return <PortalSeite nurAdmin>{() => <AdminStart />}</PortalSeite>
+}
+
+export function AdminNutzerSeite() {
+  return (
+    <PortalSeite nurAdmin>
+      {() => (
+        // Welches Konto offen ist, steht in der Adresse (?id=…).
+        <Suspense fallback={<Laedt />}>
+          <AdminNutzer />
+        </Suspense>
+      )}
+    </PortalSeite>
+  )
+}
+
+export function AdminTermineSeite() {
+  return (
+    <PortalSeite nurAdmin>
+      {() => (
+        <Suspense fallback={<Laedt />}>
+          <AdminTermine />
+        </Suspense>
+      )}
+    </PortalSeite>
+  )
+}
+
+export function AdminMeldungenSeite() {
+  return <PortalSeite nurAdmin>{() => <AdminMeldungen />}</PortalSeite>
 }
