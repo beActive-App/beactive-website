@@ -272,6 +272,8 @@ export default function EventsSection({
   const startTag: TagFilter = live && basis.filter((e) => passtZuTag(e, 'heute', jetzt)).length >= 5 ? 'heute' : 'woche'
   const [tag, setTag] = useState<TagFilter>(startTag)
   const [rubrik, setRubrik] = useState<Rubrik | 'alle'>('alle')
+  // „Nur Angebote“: ein eigener Schalter, der sich mit Zeitraum und Rubrik kombinieren lässt.
+  const [nurAngebote, setNurAngebote] = useState(false)
   const [anzahl, setAnzahl] = useState(SEITE)
   const [offen, setOffen] = useState<WebsiteEvent | null>(null)
   // Der zuletzt gezeigte Termin bleibt im Fenster stehen, während es sich
@@ -283,18 +285,29 @@ export default function EventsSection({
   const gepusht = useRef(false)
 
   const nachTag = useMemo(() => basis.filter((e) => passtZuTag(e, tag, jetzt)), [basis, tag, jetzt])
+  // Die Zahlen an den Rubriken zeigen, was ein Klick bringt – mit „Nur
+  // Angebote“ also nur noch die Angebote dieser Rubrik.
   const rubrikZahlen = useMemo(() => {
     const z = new Map<Rubrik, number>()
-    for (const e of nachTag) z.set(rubrikVon(e), (z.get(rubrikVon(e)) ?? 0) + 1)
+    for (const e of nachTag) {
+      if (nurAngebote && !e.isDiscounted) continue
+      z.set(rubrikVon(e), (z.get(rubrikVon(e)) ?? 0) + 1)
+    }
     return z
-  }, [nachTag])
+  }, [nachTag, nurAngebote])
   const vorhandeneRubriken = useMemo(() => {
     const alle = new Set(basis.map(rubrikVon))
     return RUBRIKEN.filter((r) => alle.has(r.key))
   }, [basis])
-  const gefiltert = useMemo(
+  const nachRubrik = useMemo(
     () => (rubrik === 'alle' ? nachTag : nachTag.filter((e) => rubrikVon(e) === rubrik)),
     [nachTag, rubrik],
+  )
+  // So viele Angebote gibt es in der aktuellen Auswahl (Zeitraum + Rubrik).
+  const angebotZahl = useMemo(() => nachRubrik.filter((e) => e.isDiscounted).length, [nachRubrik])
+  const gefiltert = useMemo(
+    () => (nurAngebote ? nachRubrik.filter((e) => e.isDiscounted) : nachRubrik),
+    [nachRubrik, nurAngebote],
   )
   // Bleiben nur ein paar übrig, gleich alle zeigen statt „noch 1“
   const sichtbar = gefiltert.length - anzahl <= 5 ? gefiltert.length : anzahl
@@ -400,6 +413,10 @@ export default function EventsSection({
     setRubrik(r)
     setAnzahl(SEITE)
   }
+  const angeboteWaehlen = (an: boolean) => {
+    setNurAngebote(an)
+    setAnzahl(SEITE)
+  }
 
   return (
     <section className={cx(styles.section, styles['events-section'])} id="events">
@@ -443,7 +460,18 @@ export default function EventsSection({
                 )
               })}
             </div>
-            <div className={styles['filter-rubriken']} role="group" aria-label="Rubrik">
+            <div className={styles['filter-rubriken']} role="group" aria-label="Angebote und Rubrik">
+              {/* Steht vorn, damit er am Handy ohne Wischen zu sehen ist. */}
+              <button
+                type="button"
+                aria-pressed={nurAngebote}
+                disabled={angebotZahl === 0 && !nurAngebote}
+                className={cx(styles['filter-chip'], styles['filter-deal'], nurAngebote && styles.aktiv)}
+                onClick={() => angeboteWaehlen(!nurAngebote)}
+              >
+                Nur Angebote
+                <span className={styles['filter-zahl']}>{angebotZahl}</span>
+              </button>
               <button
                 type="button"
                 aria-pressed={rubrik === 'alle'}
@@ -474,13 +502,18 @@ export default function EventsSection({
 
         {gefiltert.length === 0 ? (
           <div className={styles['events-leer']}>
-            <p>Für diese Auswahl steht gerade nichts drin.</p>
+            <p>
+              {nurAngebote
+                ? 'Für diese Auswahl gibt es gerade kein Angebot.'
+                : 'Für diese Auswahl steht gerade nichts drin.'}
+            </p>
             <button
               type="button"
               className="btn-ghost"
               onClick={() => {
                 tagWaehlen('alle')
                 rubrikWaehlen('alle')
+                angeboteWaehlen(false)
               }}
             >
               Alle Termine zeigen

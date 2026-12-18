@@ -114,11 +114,13 @@ export async function getWebsiteEvents(): Promise<EventsResult> {
     return { status: "unavailable", events: [] };
   }
 
-  // Die eigene Stadt mit dem Höchstwert der Funktion (bei 80 schnitten
-  // Öffnungszeiten-Einträge die Liste ab), Nachbarorte mit weniger.
+  // Jeder Ort mit dem Höchstwert der Funktion (200). Mit weniger schnitt
+  // die Liste ab: bei 80 durch die Öffnungszeiten-Einträge, und Reutlingen
+  // hörte mit 60 schon nach drei Tagen auf – damit fehlten auch die
+  // meisten Angebote, die fast alle von dort kommen.
   const [stadt, ...umgebung] = await Promise.all([
     ladeOrt(url, key, STADT, 200),
-    ...UMGEBUNG.map((ort) => ladeOrt(url, key, ort, 60)),
+    ...UMGEBUNG.map((ort) => ladeOrt(url, key, ort, 200)),
   ]);
 
   if (stadt.status === "fehlt") {
