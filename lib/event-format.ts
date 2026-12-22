@@ -50,20 +50,6 @@ export type EventsResult = {
 
 const ZONE = "Europe/Berlin";
 
-export const KATEGORIEN: Record<string, { label: string; ton: string }> = {
-  sport: { label: "Sport", ton: "sport" },
-  culture: { label: "Kultur", ton: "kultur" },
-  nature: { label: "Natur", ton: "natur" },
-  productivity: { label: "Produktiv", ton: "produktiv" },
-  other: { label: "Sonstiges", ton: "sonstiges" },
-  business: { label: "Unternehmen", ton: "unternehmen" },
-};
-
-/** Betriebe wählen ein Thema; fehlt es, bleibt die Kategorie. */
-export function kategorieVon(e: WebsiteEvent) {
-  return KATEGORIEN[e.topic ?? e.category] ?? KATEGORIEN.other;
-}
-
 function tagKey(iso: string) {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: ZONE,
@@ -93,16 +79,6 @@ export function tagLabel(iso: string, jetzt = new Date()) {
     day: "numeric",
     month: "long",
   }).format(new Date(iso));
-}
-
-export function gruppiereNachTag(events: WebsiteEvent[], jetzt = new Date()) {
-  const gruppen = new Map<string, { label: string; events: WebsiteEvent[] }>();
-  for (const e of events) {
-    const key = tagKey(e.startsAt);
-    if (!gruppen.has(key)) gruppen.set(key, { label: tagLabel(e.startsAt, jetzt), events: [] });
-    gruppen.get(key)!.events.push(e);
-  }
-  return [...gruppen.entries()].map(([key, g]) => ({ key, ...g }));
 }
 
 export function preis(n: number | null) {

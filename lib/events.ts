@@ -2,7 +2,7 @@
 // Startseite. Läuft nur auf dem Server (page.tsx), nie im Browser.
 //
 // Quelle ist die Datenbankfunktion get_website_events (Migration
-// 20261012120000_website_events_rpc.sql im iOS-Repo). Sie gibt bewusst nur
+// 20261012130000_website_events_rpc.sql im iOS-Repo). Sie gibt bewusst nur
 // Fakten zurück – Titel, Zeit, Ort, Veranstalter, Preis, Link – und keine
 // Beschreibungstexte, Bilder oder Daten privater Nutzer.
 
@@ -78,6 +78,9 @@ function normalisiere(z: Zeile): WebsiteEvent {
   };
 }
 
+/** Höchstwert von get_website_events: Mehr Zeilen gibt die Funktion je Ort nicht heraus. */
+const HOECHSTWERT = 200;
+
 type Abruf = { status: "ok"; zeilen: Zeile[] } | { status: "fehlt" } | { status: "fehler" };
 
 async function ladeOrt(url: string, key: string, ort: string, limit: number): Promise<Abruf> {
@@ -96,7 +99,16 @@ async function ladeOrt(url: string, key: string, ort: string, limit: number): Pr
       console.error(`[Website-Events] ${ort}: Antwort`, res.status, await res.text().catch(() => ""));
       return { status: "fehler" };
     }
-    return { status: "ok", zeilen: (await res.json()) as Zeile[] };
+    const zeilen = (await res.json()) as Zeile[];
+    if (limit >= HOECHSTWERT && zeilen.length >= HOECHSTWERT) {
+      // Genau der Höchstwert heißt fast sicher: Es gäbe noch mehr. Die
+      // spätesten Tage fehlen dann auf der Website, ohne dass man es sieht.
+      console.error(
+        `[Website-Events] ${ort}: ${zeilen.length} Zeilen – das ist der Höchstwert von get_website_events (${HOECHSTWERT}). ` +
+          "Die Liste ist vermutlich abgeschnitten, die spätesten Termine fehlen auf der Website.",
+      );
+    }
+    return { status: "ok", zeilen };
   } catch (fehler) {
     console.error(`[Website-Events] ${ort}: Abruf fehlgeschlagen`, fehler);
     return { status: "fehler" };
@@ -119,8 +131,8 @@ export async function getWebsiteEvents(): Promise<EventsResult> {
   // hörte mit 60 schon nach drei Tagen auf – damit fehlten auch die
   // meisten Angebote, die fast alle von dort kommen.
   const [stadt, ...umgebung] = await Promise.all([
-    ladeOrt(url, key, STADT, 200),
-    ...UMGEBUNG.map((ort) => ladeOrt(url, key, ort, 200)),
+    ladeOrt(url, key, STADT, HOECHSTWERT),
+    ...UMGEBUNG.map((ort) => ladeOrt(url, key, ort, HOECHSTWERT)),
   ]);
 
   if (stadt.status === "fehlt") {
