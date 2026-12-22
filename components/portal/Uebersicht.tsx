@@ -118,7 +118,7 @@ export default function Uebersicht({ profil }: { profil: Profil }) {
               <p className="m-0 text-[18px] font-bold text-ink">Noch nichts eingestellt.</p>
               <p className="mb-0 mt-2 text-[15px] leading-relaxed text-ink-soft">
                 Ein Quizabend, ein Schnupperkurs oder 20 % am Dienstagnachmittag: Was ihr hier anlegt, steht sofort in
-                der App und auf der Startseite von BeActive.
+                der App und auf der Startseite von beActive.
               </p>
             </div>
           ) : (

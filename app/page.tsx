@@ -20,7 +20,7 @@ export default async function Page() {
     ? {
         "@context": "https://schema.org",
         "@type": "MobileApplication",
-        name: "BeActive",
+        name: "beActive",
         operatingSystem: PLAY_STORE_URL ? "iOS, Android" : "iOS",
         applicationCategory: "LifestyleApplication",
         url: SITE_URL,

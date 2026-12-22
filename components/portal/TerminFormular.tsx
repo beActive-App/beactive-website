@@ -608,7 +608,7 @@ export default function TerminFormular({
           <Feld
             id="wiederholung"
             label="Wiederholung"
-            hinweis={wiederholung === 'none' ? undefined : 'Nach dem Ende legt BeActive den nächsten Termin automatisch an – mit denselben Angaben.'}
+            hinweis={wiederholung === 'none' ? undefined : 'Nach dem Ende legt beActive den nächsten Termin automatisch an – mit denselben Angaben.'}
           >
             <select id="wiederholung" className="field" value={wiederholung} onChange={(e) => setWiederholung(e.target.value as Wiederholung)}>
               {WIEDERHOLUNGEN.map((w) => (
@@ -747,7 +747,7 @@ export default function TerminFormular({
                 </button>
               ))}
             </div>
-            <p className={styles.feldHinweis}>Ohne Auswahl ordnet BeActive den Termin anhand des Titels selbst ein.</p>
+            <p className={styles.feldHinweis}>Ohne Auswahl ordnet beActive den Termin anhand des Titels selbst ein.</p>
           </div>
 
           <Feld id="ticket" label="Link zu Tickets oder Anmeldung" fehler={fehler.ticket} hinweis="Freiwillig.">

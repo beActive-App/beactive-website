@@ -187,7 +187,7 @@ export default function Registrieren() {
           {sendet ? 'Konto wird angelegt …' : 'Konto anlegen'}
         </button>
         <p className="m-0 text-[13px] leading-relaxed text-ink-soft">
-          Dieses Konto ist für Betriebe. Privat nutzt du BeActive in der App.
+          Dieses Konto ist für Betriebe. Privat nutzt du beActive in der App.
         </p>
       </form>
     </AuthRahmen>

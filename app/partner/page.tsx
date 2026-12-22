@@ -91,7 +91,7 @@ const faq = [
   {
     frage: "Wir sind doch schon auf Instagram.",
     antwort:
-      "Eine Story ist nach 24 Stunden weg und erreicht die Leute, die euch schon folgen. In BeActive sucht jemand aktiv danach, was heute in der Stadt läuft – und findet euch, ohne euch vorher zu kennen.",
+      "Eine Story ist nach 24 Stunden weg und erreicht die Leute, die euch schon folgen. In beActive sucht jemand aktiv danach, was heute in der Stadt läuft – und findet euch, ohne euch vorher zu kennen.",
   },
   {
     frage: "Müssen wir Rabatt geben?",
@@ -200,7 +200,7 @@ export default function PartnerPage() {
                   <td className="whitespace-nowrap py-2 text-right">0 €</td>
                 </tr>
                 <tr className="text-ink-soft">
-                  <td className="py-2 pr-6">Ein Angebot in BeActive</td>
+                  <td className="py-2 pr-6">Ein Angebot in beActive</td>
                   <td className="whitespace-nowrap py-2 text-right">0 € Kosten</td>
                 </tr>
                 <tr>

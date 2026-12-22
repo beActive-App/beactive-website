@@ -490,7 +490,7 @@ function AutomatikFormular({ profil, zeilen }: { profil: Profil; zeilen: Vorlage
                       </button>
                     ))}
                   </div>
-                  <p className={styles.feldHinweis}>Ohne Auswahl ordnet BeActive den Eintrag anhand des Titels selbst ein.</p>
+                  <p className={styles.feldHinweis}>Ohne Auswahl ordnet beActive den Eintrag anhand des Titels selbst ein.</p>
                 </div>
 
                 <div>
