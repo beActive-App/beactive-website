@@ -283,8 +283,15 @@ function AutomatikFormular({ profil, zeilen }: { profil: Profil; zeilen: Vorlage
     // 3. Schon angelegte Einträge nachziehen: erst Titel, Ort und Bilder,
     //    dann Zeiten und abgeschaltete Tage. Klappt das nicht, ist die
     //    Vorlage trotzdem gespeichert – sie greift dann ab dem nächsten Eintrag.
-    const { data: abgleich } = await supabase.rpc('sync_business_event_content')
-    await supabase.rpc('sync_business_event_times').then(() => undefined, () => undefined)
+    //    Beide Ergebnisse werden ausgewertet: Die Meldung unten sagt nur,
+    //    was wirklich passiert ist.
+    const { data: abgleich, error: inhaltFehler } = await supabase
+      .rpc('sync_business_event_content')
+      .then((r) => r, () => ({ data: null, error: true as const }))
+    const { error: zeitenFehler } = await supabase
+      .rpc('sync_business_event_times')
+      .then((r) => r, () => ({ error: true as const }))
+    const abgleichOk = !inhaltFehler && !zeitenFehler
     const geaendert = ((abgleich ?? []) as Array<{ event_id: string; status: string }>).filter((z) => z.status === 'updated').map((z) => z.event_id)
     if (geaendert.length > 0) {
       // Wer bei einem dieser Einträge zugesagt hat, erfährt von der Änderung.
@@ -294,6 +301,17 @@ function AutomatikFormular({ profil, zeilen }: { profil: Profil; zeilen: Vorlage
     }
 
     setSpeichert(false)
+    if (!abgleichOk) {
+      // Vorlage und Schalter sind gespeichert, der Abgleich der schon
+      // angelegten Einträge aber nicht (oder nur zum Teil).
+      setMeldung({
+        art: 'fehler',
+        text: an
+          ? 'Die Vorlage ist gespeichert und gilt für neue Einträge. Die schon angelegten Einträge ließen sich aber nicht vollständig anpassen. Bitte speichere noch einmal.'
+          : 'Die Automatik ist ausgeschaltet. Der Abgleich der schon angelegten Einträge hat aber nicht geklappt. Bitte speichere noch einmal.',
+      })
+      return
+    }
     setMeldung({
       art: 'ok',
       text: an
