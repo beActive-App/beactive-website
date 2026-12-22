@@ -158,7 +158,7 @@ export function meldungsArt(art: string): string {
  * Fehler – sie ändert nur nichts. Deshalb lassen sich alle Befehle hier die
  * betroffenen Zeilen zurückgeben und zählen nach.
  */
-function hatGewirkt(antwort: { data: unknown; error: unknown }): boolean {
+export function hatGewirkt(antwort: { data: unknown; error: unknown }): boolean {
   return !antwort.error && Array.isArray(antwort.data) && antwort.data.length > 0
 }
 
