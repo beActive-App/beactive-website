@@ -1,5 +1,6 @@
 import { SUPPORT_EMAIL } from "@/lib/site";
 import { freitext, istEmail, leseJson, sauber, versendeOderLogge, zeitstempel } from "@/lib/mail";
+import { zuViele } from "@/lib/ratelimit";
 
 export const runtime = "nodejs";
 
@@ -32,6 +33,11 @@ export async function POST(request: Request) {
   if (!vorname || !nachname || !istEmail(email) || !nachricht) {
     return Response.json({ error: "Pflichtfelder fehlen" }, { status: 400 });
   }
+
+  // Erst hier, nach Honeypot und Prüfung: Gezählt wird nur, was wirklich
+  // eine Mail auslösen würde.
+  const gebremst = zuViele(request, "kontakt");
+  if (gebremst) return gebremst;
 
   const text = [
     `Name:      ${vorname} ${nachname}`,

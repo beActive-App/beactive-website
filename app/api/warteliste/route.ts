@@ -1,5 +1,6 @@
 import { SUPPORT_EMAIL } from "@/lib/site";
 import { istEmail, leseJson, sauber, versendeOderLogge, zeitstempel } from "@/lib/mail";
+import { zuViele } from "@/lib/ratelimit";
 
 export const runtime = "nodejs";
 
@@ -31,6 +32,11 @@ export async function POST(request: Request) {
   if (!istEmail(email)) {
     return Response.json({ error: "Ungültige E-Mail-Adresse" }, { status: 400 });
   }
+
+  // Erst hier, nach Honeypot und Prüfung: Gezählt wird nur, was wirklich
+  // eine Mail auslösen würde.
+  const gebremst = zuViele(request, "warteliste");
+  if (gebremst) return gebremst;
 
   const text = [
     `E-Mail:   ${email}`,

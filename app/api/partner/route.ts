@@ -1,5 +1,6 @@
 import { PARTNER_EMAIL } from "@/lib/site";
 import { freitext, leseJson, sauber, versendeOderLogge, zeitstempel } from "@/lib/mail";
+import { zuViele } from "@/lib/ratelimit";
 
 // Läuft im Node-Runtime, weil nodemailer eine SMTP-Verbindung aufbaut.
 export const runtime = "nodejs";
@@ -36,6 +37,11 @@ export async function POST(request: Request) {
   if (!betrieb || !name || !kontakt) {
     return Response.json({ error: "Pflichtfelder fehlen" }, { status: 400 });
   }
+
+  // Erst hier, nach Honeypot und Prüfung: Gezählt wird nur, was wirklich
+  // eine Mail auslösen würde.
+  const gebremst = zuViele(request, "partner");
+  if (gebremst) return gebremst;
 
   const text = [
     `Betrieb:              ${betrieb}`,
