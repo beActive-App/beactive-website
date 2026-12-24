@@ -3,7 +3,7 @@ import Registrieren from "@/components/portal/Registrieren";
 
 export const metadata: Metadata = {
   title: "Betrieb registrieren",
-  description: "Euren Betrieb kostenlos bei BeActive registrieren – Profil anlegen, Termine und Angebote einstellen, direkt im Browser.",
+  description: "Euren Betrieb kostenlos bei beActive registrieren – Profil anlegen, Termine und Angebote einstellen, direkt im Browser.",
   robots: { index: true, follow: true },
   alternates: { canonical: "/betriebe/registrieren" },
 };

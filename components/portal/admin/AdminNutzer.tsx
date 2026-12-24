@@ -57,6 +57,9 @@ function NutzerListe() {
   const { supabase } = usePortal()
   const [nutzer, setNutzer] = useState<AdminNutzer[] | null>(null)
   const [meldungen, setMeldungen] = useState<Record<string, number>>({})
+  // Die Konten sind da, die Zahl der Meldungen aber nicht: Dann darf der
+  // Filter „Gemeldet“ nicht einfach „kein Konto“ zeigen.
+  const [meldungenFehler, setMeldungenFehler] = useState(false)
   const [fehler, setFehler] = useState(false)
   const [suche, setSuche] = useState('')
   const [filter, setFilter] = useState<Filter>('alle')
@@ -82,8 +85,13 @@ function NutzerListe() {
         return
       }
       setNutzer(liste)
-      const { data: zahlen } = await supabase.rpc('admin_user_report_counts')
-      if (!aktuell || !Array.isArray(zahlen)) return
+      const { data: zahlen, error: zahlenFehler } = await supabase.rpc('admin_user_report_counts')
+      if (!aktuell) return
+      if (zahlenFehler || !Array.isArray(zahlen)) {
+        setMeldungenFehler(true)
+        return
+      }
+      setMeldungenFehler(false)
       const z: Record<string, number> = {}
       for (const zeile of zahlen as Array<{ user_id: string; report_count: number }>) z[zeile.user_id] = Number(zeile.report_count)
       setMeldungen(z)
@@ -141,6 +149,14 @@ function NutzerListe() {
           ))}
         </div>
       </div>
+      {meldungenFehler && (
+        <div className="mt-4">
+          <Meldung art="fehler">
+            Die Meldungen ließen sich gerade nicht laden. Deshalb fehlen die Zahlen an den Konten, und der Filter
+            „Gemeldet“ zeigt nichts. Bitte lad die Seite neu.
+          </Meldung>
+        </div>
+      )}
       <p className={styles.feldHinweis} role="status">
         {treffer.length === nutzer.length ? `${nutzer.length} Konten` : `${treffer.length} von ${nutzer.length} Konten`}
       </p>
@@ -169,7 +185,13 @@ function NutzerListe() {
           )
         })}
       </ul>
-      {treffer.length === 0 && <p className={styles.feldHinweis}>Kein Konto gefunden.</p>}
+      {treffer.length === 0 && (
+        <p className={styles.feldHinweis}>
+          {filter === 'gemeldet' && meldungenFehler
+            ? 'Welche Konten gemeldet wurden, ließ sich nicht laden.'
+            : 'Kein Konto gefunden.'}
+        </p>
+      )}
       {treffer.length > anzahl && (
         <button type="button" className="btn-ghost mt-5" onClick={() => setAnzahl(anzahl + 50)}>
           Weitere anzeigen
@@ -187,6 +209,7 @@ function NutzerDetail({ id }: { id: string }) {
   const { supabase, session } = usePortal()
   const [geladen, setGeladen] = useState<{ profil: AdminProfil | null; fehler: boolean } | null>(null)
   const [meldungen, setMeldungen] = useState<NutzerMeldung[] | null>(null)
+  const [meldungenFehler, setMeldungenFehler] = useState(false)
   const [frage, setFrage] = useState<Schritt | null>(null)
   const [laeuft, setLaeuft] = useState(false)
   const [hinweis, setHinweis] = useState<{ art: 'ok' | 'fehler'; text: string } | null>(null)
@@ -202,8 +225,13 @@ function NutzerDetail({ id }: { id: string }) {
       const { data, error } = await supabase.from('profiles').select(PROFIL_ADMIN_SPALTEN).eq('id', id).maybeSingle()
       if (!aktuell) return
       setGeladen({ profil: (data as unknown as AdminProfil | null) ?? null, fehler: Boolean(error) })
-      const { data: liste } = await supabase.rpc('admin_list_reports_for_user', { p_user_id: id })
-      if (aktuell) setMeldungen(Array.isArray(liste) ? (liste as NutzerMeldung[]) : [])
+      const { data: liste, error: listeFehler } = await supabase.rpc('admin_list_reports_for_user', { p_user_id: id })
+      if (!aktuell) return
+      if (listeFehler || !Array.isArray(liste)) setMeldungenFehler(true)
+      else {
+        setMeldungenFehler(false)
+        setMeldungen(liste as NutzerMeldung[])
+      }
     })()
     return () => {
       aktuell = false
@@ -383,7 +411,11 @@ function NutzerDetail({ id }: { id: string }) {
 
       <div className={styles.abschnitt}>
         <h2>Meldungen gegen dieses Konto</h2>
-        {meldungen === null ? (
+        {meldungenFehler ? (
+          <div className="mt-3">
+            <Meldung art="fehler">Die Meldungen ließen sich gerade nicht laden. Bitte lad die Seite neu.</Meldung>
+          </div>
+        ) : meldungen === null ? (
           <p className={styles.text}>Lädt …</p>
         ) : meldungen.length === 0 ? (
           <p className={styles.text}>Keine Meldungen.</p>

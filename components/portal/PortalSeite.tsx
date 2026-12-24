@@ -140,7 +140,7 @@ export default function PortalSeite({
       <Hinweisseite titel="Das ist ein privates Konto">
         <p className="m-0">
           Du bist mit <strong className="text-ink">{session?.user.email}</strong> angemeldet – einem privaten
-          BeActive-Konto. Der Bereich hier ist für Betriebe; privat nutzt du BeActive in der App.
+          beActive-Konto. Der Bereich hier ist für Betriebe; privat nutzt du beActive in der App.
         </p>
         <p className="m-0">
           Für euren Betrieb braucht ihr ein eigenes Konto mit einer anderen E-Mail-Adresse.

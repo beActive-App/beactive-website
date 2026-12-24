@@ -18,17 +18,17 @@ const beschreibung = IST_GESTARTET
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `BeActive – Was heute in ${STADT} läuft`,
-    template: "%s – BeActive",
+    default: `beActive – Was heute in ${STADT} läuft`,
+    template: "%s – beActive",
   },
   description: beschreibung,
   alternates: { canonical: "/" },
   openGraph: {
-    title: `BeActive – Was heute in ${STADT} läuft`,
+    title: `beActive – Was heute in ${STADT} läuft`,
     description: beschreibung,
     type: "website",
     locale: "de_DE",
-    siteName: "BeActive",
+    siteName: "beActive",
   },
 };
 

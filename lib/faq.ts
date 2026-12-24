@@ -10,13 +10,13 @@ export type FaqItem = {
 export function faqListe(istGestartet: boolean): FaqItem[] {
   return [
     {
-      q: "Ist BeActive schon verfügbar?",
+      q: "Ist beActive schon verfügbar?",
       a: istGestartet
         ? "Ja, kostenlos im App Store für iPhone. Eine Android-Version ist in Arbeit."
         : "Noch nicht ganz. Apple hat die App angenommen, die Freigabe für die EU steht noch aus. Android testen wir gerade. Trag dich unten ein, dann sagen wir dir Bescheid, sobald sie im App Store ist.",
     },
     {
-      q: "Was kostet BeActive?",
+      q: "Was kostet beActive?",
       a: "Nichts. Die App ist kostenlos, ohne Abo und ohne Werbebanner. Bei Angeboten von Betrieben zahlst du den vergünstigten Preis direkt vor Ort, nicht in der App.",
     },
     {
@@ -62,7 +62,7 @@ export function faqListe(istGestartet: boolean): FaqItem[] {
       link: { href: "/datenschutz", text: "Details in der Datenschutzerklärung." },
     },
     {
-      q: "In welchen Städten gibt es BeActive?",
+      q: "In welchen Städten gibt es beActive?",
       a: "In Tübingen und Reutlingen. Die Termine zeigen wir zuerst für Tübingen, Betriebe aus Reutlingen sind von Anfang an dabei. Wir machen es hier richtig, bevor wir weiterziehen.",
     },
     {

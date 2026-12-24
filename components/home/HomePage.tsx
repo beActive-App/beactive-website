@@ -169,7 +169,7 @@ function Warteliste({ android = false }: { android?: boolean }) {
   if (status === 'success') {
     return (
       <p className={styles['form-success']}>
-        <strong>Danke!</strong> Wir melden uns, sobald BeActive {android ? 'bei Google Play' : 'im App Store'} ist.
+        <strong>Danke!</strong> Wir melden uns, sobald beActive {android ? 'bei Google Play' : 'im App Store'} ist.
       </p>
     )
   }
@@ -419,7 +419,7 @@ export default function HomePage({
               {istGestartet ? (
                 <>
                   <span className="eyebrow">Bereit?</span>
-                  <h2>Hol dir BeActive</h2>
+                  <h2>Hol dir beActive</h2>
                   <p>Kostenlos im App Store, für iPhone. {playStoreUrl ? 'Und bei Google Play für Android.' : 'Android folgt.'}</p>
                   <div className={styles['cta-store']}>
                     <div className={styles['cta-badges']}>
@@ -453,7 +453,7 @@ export default function HomePage({
 
       {istGestartet && (
         <div className={cx(styles['store-bar'], storeBar && styles.visible)} aria-hidden={!storeBar}>
-          <p><b>BeActive fürs iPhone</b>Kostenlos im App Store</p>
+          <p><b>beActive fürs iPhone</b>Kostenlos im App Store</p>
           <AppStoreBadge href={appStoreUrl} />
         </div>
       )}

@@ -24,6 +24,9 @@ export default function Uebersicht({ profil }: { profil: Profil }) {
   const [termine, setTermine] = useState<Termin[] | null>(null)
   const [zusagen, setZusagen] = useState<Zusagen>({})
   const [fehler, setFehler] = useState(false)
+  // Die Termine sind da, die Zusage-Zahlen aber nicht: Dann steht dort
+  // „–“ statt einer falschen 0.
+  const [zusagenFehler, setZusagenFehler] = useState(false)
   // Zeitpunkt des Ladens – daran hängt, was als „läuft gerade“ oder „vorbei“ gilt.
   const [stand, setStand] = useState(0)
 
@@ -55,8 +58,13 @@ export default function Uebersicht({ profil }: { profil: Profil }) {
       // selbst steht bei jedem eigenen Termin mit drin und wird abgezogen.
       const ids = liste.filter((t) => !t.is_auto_posted).map((t) => t.id)
       if (ids.length === 0) return
-      const { data: zahlen } = await supabase.rpc('get_event_join_counts', { p_event_ids: ids })
-      if (!aktuell || !Array.isArray(zahlen)) return
+      const { data: zahlen, error: zahlenFehler } = await supabase.rpc('get_event_join_counts', { p_event_ids: ids })
+      if (!aktuell) return
+      if (zahlenFehler || !Array.isArray(zahlen)) {
+        setZusagenFehler(true)
+        return
+      }
+      setZusagenFehler(false)
       const z: Zusagen = {}
       for (const zeile of zahlen as Array<{ event_id: string; joined_count: number }>) {
         z[zeile.event_id] = Math.max(0, (zeile.joined_count ?? 0) - 1)
@@ -110,7 +118,7 @@ export default function Uebersicht({ profil }: { profil: Profil }) {
               <p className="m-0 text-[18px] font-bold text-ink">Noch nichts eingestellt.</p>
               <p className="mb-0 mt-2 text-[15px] leading-relaxed text-ink-soft">
                 Ein Quizabend, ein Schnupperkurs oder 20 % am Dienstagnachmittag: Was ihr hier anlegt, steht sofort in
-                der App und auf der Startseite von BeActive.
+                der App und auf der Startseite von beActive.
               </p>
             </div>
           ) : (
@@ -141,8 +149,17 @@ export default function Uebersicht({ profil }: { profil: Profil }) {
                         </div>
                       </div>
                       <div className={styles.eintragZahl}>
-                        <strong>{zusagen[t.id] ?? 0}</strong>
-                        <span>{(zusagen[t.id] ?? 0) === 1 ? 'Zusage' : 'Zusagen'}</span>
+                        {zusagenFehler ? (
+                          <>
+                            <strong aria-hidden="true">–</strong>
+                            <span>Zusagen unbekannt</span>
+                          </>
+                        ) : (
+                          <>
+                            <strong>{zusagen[t.id] ?? 0}</strong>
+                            <span>{(zusagen[t.id] ?? 0) === 1 ? 'Zusage' : 'Zusagen'}</span>
+                          </>
+                        )}
                       </div>
                     </Link>
                   </li>

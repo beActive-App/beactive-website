@@ -23,6 +23,7 @@ import { Bild, Laedt, Meldung, cx } from './Bausteine'
 import PersonenSuche, { Avatar } from './PersonenSuche'
 import styles from './Portal.module.css'
 import { ERLAUBTE_BILDER, ladeNachrichtenBildHoch, loescheBild } from '@/lib/portal/bilder'
+import { hatGewirkt } from '@/lib/portal/admin'
 import {
   MAX_NACHRICHT,
   NACHRICHT_SPALTEN,
@@ -411,8 +412,11 @@ function Verlauf({
   const loeschen = async (n: Nachricht) => {
     if (!supabase) return
     setLoeschFrage(null)
-    const { error } = await supabase.from('direct_messages').delete().eq('id', n.id)
-    if (error) {
+    // Ein Löschbefehl, den die Datenbank nicht zulässt, meldet keinen Fehler –
+    // er löscht nur nichts. Deshalb die gelöschte Zeile zurückgeben lassen
+    // und nachzählen, bevor Nachricht und Bild hier verschwinden.
+    const antwort = await supabase.from('direct_messages').delete().eq('id', n.id).select('id')
+    if (!hatGewirkt(antwort)) {
       setMeldung('Die Nachricht ließ sich nicht löschen.')
       return
     }

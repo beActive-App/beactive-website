@@ -68,7 +68,7 @@ export default function Konto() {
         </p>
         {istGestartet && (
           <div className="mt-5">
-            <a href={appStoreUrl} className="btn-ghost" target="_blank" rel="noopener noreferrer">BeActive im App Store</a>
+            <a href={appStoreUrl} className="btn-ghost" target="_blank" rel="noopener noreferrer">beActive im App Store</a>
           </div>
         )}
       </div>

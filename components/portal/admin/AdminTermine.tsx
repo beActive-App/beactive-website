@@ -349,14 +349,26 @@ function TeilnehmerListe({ eventId, geloescht }: { eventId: string; geloescht: b
   const [frage, setFrage] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)
   const [fehler, setFehler] = useState('')
+  // Die Abfrage ist gescheitert – etwas anderes als „niemand hat zugesagt“.
+  const [ladeFehler, setLadeFehler] = useState(false)
 
   useEffect(() => {
     // Für gelöschte Termine gibt die Datenbank keine Teilnehmer mehr heraus.
     if (!supabase || geloescht) return
     let aktuell = true
-    void supabase.rpc('get_event_participant_profiles', { p_event_id: eventId }).then(({ data }) => {
-      if (aktuell) setListe(Array.isArray(data) ? (data as Teilnehmer[]) : [])
-    })
+    void supabase.rpc('get_event_participant_profiles', { p_event_id: eventId }).then(
+      ({ data, error }) => {
+        if (!aktuell) return
+        if (error || !Array.isArray(data)) setLadeFehler(true)
+        else {
+          setLadeFehler(false)
+          setListe(data as Teilnehmer[])
+        }
+      },
+      () => {
+        if (aktuell) setLadeFehler(true)
+      },
+    )
     return () => {
       aktuell = false
     }
@@ -383,6 +395,10 @@ function TeilnehmerListe({ eventId, geloescht }: { eventId: string; geloescht: b
       )}
       {geloescht ? (
         <p className={styles.text}>Der Termin ist gelöscht – wer zugesagt hatte, lässt sich nicht mehr abrufen.</p>
+      ) : ladeFehler ? (
+        <div className="mt-3">
+          <Meldung art="fehler">Die Teilnehmer ließen sich gerade nicht laden. Bitte lad die Seite neu.</Meldung>
+        </div>
       ) : liste === null ? (
         <p className={styles.text}>Lädt …</p>
       ) : liste.length === 0 ? (

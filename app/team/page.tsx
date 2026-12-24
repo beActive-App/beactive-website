@@ -5,7 +5,7 @@ import { STADT } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Team",
-  description: "Die drei Gründer hinter BeActive",
+  description: "Die drei Gründer hinter beActive",
 };
 
 const team = [

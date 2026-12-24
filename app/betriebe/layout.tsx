@@ -9,7 +9,7 @@ import PortalProvider from "@/components/portal/PortalProvider";
 // erlaubt nur, was die Datenbank freigibt). Alles Weitere passiert im Browser.
 
 export const metadata: Metadata = {
-  title: { default: "Unternehmensbereich", template: "%s – BeActive für Betriebe" },
+  title: { default: "Unternehmensbereich", template: "%s – beActive für Betriebe" },
   // Persönliche Seiten gehören nicht in Suchmaschinen. Anmelden und
   // Registrieren heben das für sich wieder auf.
   robots: { index: false, follow: false },
